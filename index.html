@@ -1,0 +1,2311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Webpad – Ultimate IDE with Collaboration · Git · Snippets · Terminal</title>
+    <meta name="description" content="The most advanced in‑browser coding platform. Multiple projects, live preview, built‑in terminal, real‑time collaboration, version control, snippet library, ZIP import/export, 5 dark themes, offline PWA.">
+    <meta name="keywords" content="code editor, html editor, css editor, js editor, live preview, terminal, collaboration, git, version control, snippets, multi project, dark themes, pwa, online ide">
+    <meta name="author" content="Webpad">
+    <meta name="theme-color" content="#000000">
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://webpad.app/">
+    <meta property="og:title" content="Webpad – Ultimate IDE with Collaboration · Git · Snippets">
+    <meta property="og:description" content="The most advanced in‑browser coding platform. Live preview, terminal, real‑time collab, version control, snippet library, ZIP, 5 themes, offline PWA.">
+    <meta property="og:image" content="https://webpad.app/og-image.png">
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://webpad.app/">
+    <meta property="twitter:title" content="Webpad – Ultimate IDE with Collaboration · Git · Snippets">
+    <meta property="twitter:description" content="The most advanced in‑browser coding platform. Live preview, terminal, real‑time collab, version control, snippet library, ZIP, 5 themes, offline PWA.">
+    <meta property="twitter:image" content="https://webpad.app/twitter-image.png">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Webpad%22%2C%22short_name%22%3A%22Webpad%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2250%22%20r%3D%2250%22%20fill%3D%22%230a0a0a%22%2F%3E%3Ctext%20x%3D%2220%22%20y%3D%2265%22%20font-size%3D%2250%22%20fill%3D%22%2358a6ff%22%3E%E2%9C%8F%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+    <!-- Font Awesome 6 (free) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- CodeMirror with theme and essential addons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/codemirror.min.css">
+    <!-- CodeMirror themes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/theme/material.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/theme/monokai.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/theme/solarized.min.css">
+    <!-- xterm.js for terminal -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" />
+    <!-- PeerJS for collaboration -->
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        /* ----- GLOBAL STYLES ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #000000;
+            color: #e6edf3;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ----- THEME VARIABLES (5 themes) ----- */
+        :root {
+            --bg-primary: #000000;
+            --bg-surface: #0a0a0a;
+            --bg-sidebar: #000000;
+            --bg-editor: #000000;
+            --border-dark: #262626;
+            --text-primary: #e6edf3;
+            --text-muted: #8b949e;
+            --accent: #58a6ff;
+            --accent-hover: #79c0ff;
+            --btn-bg: #1a1a1a;
+            --btn-border: #333333;
+            --danger: #f85149;
+            --danger-hover: #ff7b72;
+            --highlight-bg: #335566;
+            --saved-indicator: #2ea043;
+            --terminal-bg: #1e1e1e;
+            --modal-bg: #0a0a0a;
+        }
+
+        /* Theme: black (default) */
+        body.theme-black {
+            --bg-primary: #000000;
+            --bg-surface: #0a0a0a;
+            --bg-sidebar: #000000;
+            --bg-editor: #000000;
+            --border-dark: #262626;
+            --highlight-bg: #335566;
+            --accent: #58a6ff;
+            --terminal-bg: #1e1e1e;
+            --modal-bg: #0a0a0a;
+        }
+        body.theme-darkgray {
+            --bg-primary: #1e1e1e;
+            --bg-surface: #2a2a2a;
+            --bg-sidebar: #1e1e1e;
+            --bg-editor: #1e1e1e;
+            --border-dark: #3a3a3a;
+            --highlight-bg: #3a4c5e;
+            --accent: #569cd6;
+            --terminal-bg: #252526;
+            --modal-bg: #1e1e1e;
+        }
+        body.theme-darkblue {
+            --bg-primary: #0a1929;
+            --bg-surface: #102a41;
+            --bg-sidebar: #0a1929;
+            --bg-editor: #0a1929;
+            --border-dark: #1e3a5a;
+            --highlight-bg: #2a4a6e;
+            --accent: #7aa2f7;
+            --terminal-bg: #0f1f2f;
+            --modal-bg: #0a1929;
+        }
+        body.theme-monokai {
+            --bg-primary: #272822;
+            --bg-surface: #3e3d32;
+            --bg-sidebar: #272822;
+            --bg-editor: #272822;
+            --border-dark: #5a5a4e;
+            --text-primary: #f8f8f2;
+            --text-muted: #a6a69b;
+            --accent: #a6e22e;
+            --accent-hover: #c3e88d;
+            --btn-bg: #3e3d32;
+            --btn-border: #5a5a4e;
+            --highlight-bg: #575b61;
+            --terminal-bg: #272822;
+            --modal-bg: #1e1e1e;
+        }
+        body.theme-solarized {
+            --bg-primary: #002b36;
+            --bg-surface: #073642;
+            --bg-sidebar: #002b36;
+            --bg-editor: #002b36;
+            --border-dark: #586e75;
+            --text-primary: #93a1a1;
+            --text-muted: #657b83;
+            --accent: #268bd2;
+            --accent-hover: #6c71c4;
+            --btn-bg: #073642;
+            --btn-border: #586e75;
+            --highlight-bg: #335e6b;
+            --terminal-bg: #00212b;
+            --modal-bg: #002b36;
+        }
+
+        /* Force CodeMirror backgrounds to follow theme */
+        .cm-s-material, .cm-s-monokai, .cm-s-solarized {
+            background: var(--bg-editor) !important;
+        }
+        .cm-s-material .CodeMirror-gutters, .cm-s-monokai .CodeMirror-gutters, .cm-s-solarized .CodeMirror-gutters {
+            background: var(--bg-surface) !important;
+            border-right: 1px solid var(--border-dark) !important;
+        }
+
+        /* ----- HEADER ----- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-dark);
+            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .logo a {
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .logo i {
+            font-size: 20px;
+            color: var(--accent);
+        }
+        .new-window {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-left: 2px;
+            text-decoration: none;
+        }
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .nav-btn {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 5px 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .nav-btn i {
+            font-size: 14px;
+        }
+        .nav-btn:hover {
+            background-color: #2d2d2d;
+            border-color: var(--accent);
+        }
+        .premium-btn {
+            background: #bb8009;
+            border-color: #bb8009;
+            color: #000000;
+        }
+        .toolbar-links {
+            display: none; /* shown on wider screens via media query */
+        }
+
+        /* ----- WORKSPACE (sidebar + editor + terminal) ----- */
+        .workspace {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            background-color: var(--bg-primary);
+            position: relative;
+            min-height: 0;
+        }
+
+        /* ----- LEFT SIDEBAR (projects + files) ----- */
+        .sidebar {
+            width: 80vw;
+            max-width: 300px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-dark);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: absolute;
+            left: -100%;
+            top: 0;
+            bottom: 0;
+            z-index: 20;
+            transition: left 0.2s ease;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.7);
+        }
+        .sidebar.open {
+            left: 0;
+        }
+        .sidebar-header {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .sidebar-header h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .sidebar-toggle {
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        /* Projects section */
+        .projects-section {
+            padding: 8px 6px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+        .projects-search {
+            display: flex;
+            align-items: center;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 6px;
+            padding: 2px 8px;
+            margin-bottom: 8px;
+        }
+        .projects-search i {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+        .projects-search input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            width: 100%;
+            outline: none;
+        }
+        .projects-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 8px;
+        }
+        .project-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+        .project-item.active {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--accent);
+        }
+        .project-item:hover {
+            background-color: var(--bg-surface);
+        }
+        .project-name {
+            font-size: 13px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .project-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+        }
+        .project-item:hover .project-actions {
+            opacity: 1;
+        }
+        .project-actions button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .project-actions button:hover {
+            color: var(--accent);
+        }
+        .project-actions .delete-project:hover {
+            color: var(--danger);
+        }
+        .new-project-btn {
+            width: 100%;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 4px;
+        }
+        /* Files section */
+        .files-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 6px;
+        }
+        .files-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .files-header h4 {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+        .file-item.active {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--accent);
+        }
+        .file-item:hover {
+            background-color: var(--bg-surface);
+        }
+        .file-name {
+            font-size: 13px;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .file-actions {
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+        }
+        .file-item:hover .file-actions {
+            opacity: 1;
+        }
+        .file-actions button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .file-actions button:hover {
+            color: var(--accent);
+        }
+        .file-actions .delete-file:hover {
+            color: var(--danger);
+        }
+        .add-file-buttons {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .add-file-btn {
+            flex: 1;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 6px 0;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .add-file-btn i {
+            font-size: 12px;
+        }
+        .add-file-btn:hover {
+            background: #2d2d2d;
+        }
+
+        /* overlay when sidebar open */
+        .sidebar-overlay {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 10;
+        }
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        /* ----- MAIN EDITOR AREA (with terminal) ----- */
+        .editor-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-editor);
+            overflow: hidden;
+            width: 100%;
+            min-height: 0;
+        }
+        .title-bar {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-dark);
+            background-color: var(--bg-surface);
+            gap: 8px;
+            flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .doc-title {
+            background: transparent;
+            border: 1px solid var(--border-dark);
+            color: var(--text-primary);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            flex: 1;
+            min-width: 140px;
+        }
+        .doc-title:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        .menu-btn {
+            background: transparent;
+            border: 1px solid var(--border-dark);
+            color: var(--text-primary);
+            font-size: 18px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        /* Preview toggle */
+        .preview-toggle {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .preview-toggle .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 20px;
+            background-color: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .preview-toggle .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background-color: var(--text-muted);
+            border-radius: 50%;
+            top: 1px;
+            left: 2px;
+            transition: 0.2s;
+        }
+        .preview-toggle.active .toggle-switch::after {
+            transform: translateX(18px);
+            background-color: var(--accent);
+        }
+
+        /* Container for editor + preview */
+        .editor-preview-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            min-height: 0;
+        }
+        .cm-editor-container {
+            flex: 1;
+            overflow: hidden;
+            min-height: 0;
+        }
+        .preview-panel {
+            display: none;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-surface);
+        }
+        .preview-panel iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+        .editor-preview-container.preview-active .cm-editor-container {
+            display: none;
+        }
+        .editor-preview-container.preview-active .preview-panel {
+            display: block;
+        }
+
+        /* Terminal container – full height when visible, replaces editor/preview */
+        .terminal-container {
+            display: none;
+            flex: 1;
+            background-color: var(--terminal-bg);
+            overflow: hidden;
+            min-height: 0;
+        }
+        .terminal-container.show {
+            display: block;
+        }
+        #terminal {
+            height: 100%;
+            width: 100%;
+            padding: 4px;
+        }
+
+        /* Bottom bar (always visible) */
+        .bottom-bar {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 10px max(6px, env(safe-area-inset-bottom)) 10px;
+            background-color: var(--bg-surface);
+            border-top: 1px solid var(--border-dark);
+            font-size: 13px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .left-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .stats {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        .stats span i {
+            margin-right: 4px;
+        }
+        .saved-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            color: var(--saved-indicator);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .saved-indicator.show {
+            opacity: 1;
+        }
+        .search-box {
+            display: flex;
+            align-items: center;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            border-radius: 6px;
+            padding: 2px 8px;
+        }
+        .search-box i {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-right: 4px;
+        }
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 13px;
+            width: 100px;
+            outline: none;
+        }
+        .search-box input::placeholder {
+            color: var(--text-muted);
+        }
+        .match-count {
+            margin-left: 4px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .action-buttons {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            scrollbar-width: thin;
+        }
+        .action-buttons::-webkit-scrollbar {
+            height: 3px;
+        }
+        .action-buttons::-webkit-scrollbar-thumb {
+            background: var(--border-dark);
+            border-radius: 4px;
+        }
+        .icon-btn {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .icon-btn i {
+            font-size: 14px;
+        }
+        .icon-btn:hover {
+            background: #2d2d2d;
+            border-color: var(--accent);
+        }
+        #uploadFile, #uploadZip {
+            display: none;
+        }
+
+        /* Settings panel (dropdown) */
+        .settings-panel {
+            position: absolute;
+            bottom: 50px;
+            right: 10px;
+            background: var(--modal-bg);
+            border: 1px solid var(--border-dark);
+            border-radius: 6px;
+            padding: 12px;
+            width: 260px;
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        .settings-panel.show {
+            display: flex;
+        }
+        .settings-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .settings-row label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .settings-row input[type="range"] {
+            width: 120px;
+            background: var(--btn-bg);
+            accent-color: var(--accent);
+        }
+        .settings-row select {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .settings-row button {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .settings-row button:hover {
+            background: #2d2d2d;
+        }
+
+        /* Modals for new features */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .modal-overlay.show {
+            display: flex;
+        }
+        .modal {
+            background: var(--modal-bg);
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        .modal h3 {
+            margin-bottom: 16px;
+            color: var(--text-primary);
+        }
+        .modal input, .modal textarea, .modal select {
+            width: 100%;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 8px;
+            border-radius: 4px;
+            margin-bottom: 12px;
+        }
+        .modal button {
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 8px;
+        }
+        .modal button.primary {
+            background: var(--accent);
+            color: #000;
+        }
+        .modal .item-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border-dark);
+            margin-bottom: 12px;
+        }
+        .modal .item {
+            padding: 8px;
+            border-bottom: 1px solid var(--border-dark);
+            cursor: pointer;
+        }
+        .modal .item:hover {
+            background: var(--bg-surface);
+        }
+
+        /* ----- RESPONSIVE RULES ----- */
+        @media (min-width: 600px) {
+            .sidebar {
+                position: relative;
+                left: 0;
+                width: 300px;
+                box-shadow: none;
+            }
+            .sidebar-overlay {
+                display: none !important;
+            }
+            .menu-btn {
+                display: none;
+            }
+            .toolbar-links {
+                display: flex;
+                gap: 10px;
+                margin-left: 8px;
+            }
+            .toolbar-links a {
+                color: var(--text-muted);
+                text-decoration: none;
+                font-size: 13px;
+            }
+        }
+        @media (min-width: 768px) {
+            .header {
+                padding: 8px 16px;
+            }
+            .logo a {
+                font-size: 20px;
+            }
+        }
+        @media (max-width: 650px) {
+            .left-controls {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .action-buttons {
+                width: 100%;
+                justify-content: flex-start;
+            }
+        }
+        @media (max-width: 420px) {
+            .icon-btn.fullscreen-btn span {
+                display: none;
+            }
+        }
+    </style>
+    <!-- CodeMirror & addons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/mode/xml/xml.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/mode/css/css.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/mode/htmlmixed/htmlmixed.min.js"></script>
+    <!-- Emmet, auto-close tags, bracket matching -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/edit/closetag.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/edit/matchbrackets.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/edit/matchtags.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/fold/xml-fold.min.js"></script>
+    <!-- Emmet for CodeMirror -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/emmet/emmet.min.js"></script>
+    <!-- Search addon -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.5/addon/search/searchcursor.min.js"></script>
+    <!-- JSZip for ZIP import/export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- xterm.js for terminal -->
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.7.0/lib/xterm-addon-fit.min.js"></script>
+</head>
+<body class="theme-black">
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <a href="#"><i class="fas fa-pen"></i>Webpad</a>
+            <a href="#" class="new-window"><i class="fas fa-plus-circle"></i></a>
+        </div>
+        <div class="toolbar-links">
+            <a href="#">Plagiarism</a>
+            <a href="#">Paraphrase</a>
+            <a href="#">Summarizer</a>
+            <a href="#">AI Writer</a>
+        </div>
+        <div class="nav-right">
+            <i class="fas fa-search" style="color: var(--text-muted); font-size: 15px;"></i>
+            <a href="#" class="nav-btn"><i class="fas fa-comment"></i><span>Chat</span></a>
+            <a href="#" class="nav-btn premium-btn"><i class="fas fa-crown"></i><span>Premium</span></a>
+            <a href="#" class="nav-btn login-btn"><i class="fas fa-user"></i></a>
+        </div>
+    </div>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="workspace">
+        <!-- overlay for mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- LEFT SIDEBAR (projects + files) -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h3>Projects</h3>
+                <span class="sidebar-toggle" id="closeSidebar"><i class="fas fa-times"></i></span>
+            </div>
+
+            <!-- Projects section -->
+            <div class="projects-section">
+                <div class="projects-search">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="projectSearch" placeholder="Find project..." autocomplete="off">
+                </div>
+                <div class="projects-list" id="projectsList"></div>
+                <button class="new-project-btn" id="newProjectBtn"><i class="fas fa-plus"></i> New Project</button>
+            </div>
+
+            <!-- Files section (for selected project) -->
+            <div class="files-section">
+                <div class="files-header">
+                    <h4>Files</h4>
+                </div>
+                <div id="fileTree"></div>
+                <div class="add-file-buttons">
+                    <button class="add-file-btn" id="addHtmlBtn"><i class="fab fa-html5"></i> HTML</button>
+                    <button class="add-file-btn" id="addCssBtn"><i class="fab fa-css3-alt"></i> CSS</button>
+                    <button class="add-file-btn" id="addJsBtn"><i class="fab fa-js"></i> JS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- EDITOR AREA + TERMINAL (mutually exclusive) -->
+        <div class="editor-area" id="editorArea">
+            <div class="title-bar">
+                <button class="menu-btn" id="menuBtn"><i class="fas fa-bars"></i></button>
+                <input type="text" class="doc-title" id="docTitle" placeholder="Filename" value="index.html" readonly>
+                <!-- Preview toggle -->
+                <div class="preview-toggle" id="previewToggle">
+                    <i class="fas fa-eye"></i>
+                    <span>Preview</span>
+                    <span class="toggle-switch"></span>
+                </div>
+            </div>
+
+            <!-- container for editor + preview (hidden when terminal active) -->
+            <div class="editor-preview-container" id="editorPreviewContainer">
+                <div class="cm-editor-container">
+                    <textarea id="editorText"></textarea>
+                </div>
+                <div class="preview-panel" id="previewPanel">
+                    <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-forms" title="Live Preview"></iframe>
+                </div>
+            </div>
+
+            <!-- Terminal container (full height when visible) -->
+            <div class="terminal-container" id="terminalContainer">
+                <div id="terminal"></div>
+            </div>
+
+            <!-- BOTTOM BAR with all controls -->
+            <div class="bottom-bar">
+                <div class="left-controls">
+                    <div class="stats">
+                        <span id="wordCount"><i class="fas fa-word"></i> 0</span>
+                        <span id="charCount"><i class="fas fa-font"></i> 0</span>
+                        <span class="saved-indicator" id="savedIndicator"><i class="fas fa-check-circle"></i> Saved</span>
+                    </div>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="findInput" placeholder="Find..." autocomplete="off">
+                        <span class="match-count" id="matchCount"></span>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="icon-btn" id="undoBtn"><i class="fas fa-undo"></i></button>
+                    <button class="icon-btn" id="redoBtn"><i class="fas fa-redo"></i></button>
+                    <button class="icon-btn" id="copyBtn"><i class="fas fa-copy"></i> Copy</button>
+                    <button class="icon-btn" id="previewBtn"><i class="fas fa-eye"></i> Preview</button>
+                    <button class="icon-btn" id="downloadBtn"><i class="fas fa-download"></i> Download</button>
+                    <label class="icon-btn" for="uploadFile"><i class="fas fa-upload"></i> Upload</label>
+                    <input type="file" id="uploadFile" accept=".html,.htm,.css,.js,.txt">
+                    <button class="icon-btn" id="downloadZipBtn"><i class="fas fa-file-archive"></i> ZIP</button>
+                    <label class="icon-btn" for="uploadZip"><i class="fas fa-file-import"></i> Import ZIP</label>
+                    <input type="file" id="uploadZip" accept=".zip">
+                    <button class="icon-btn" id="terminalBtn"><i class="fas fa-terminal"></i> Terminal</button>
+                    <!-- New feature buttons -->
+                    <button class="icon-btn" id="shareBtn"><i class="fas fa-share-alt"></i> Share</button>
+                    <button class="icon-btn" id="commitBtn"><i class="fas fa-code-branch"></i> Commit</button>
+                    <button class="icon-btn" id="snippetBtn"><i class="fas fa-cut"></i> Snippets</button>
+                    <button class="icon-btn" id="settingsBtn"><i class="fas fa-cog"></i></button>
+                    <button class="icon-btn fullscreen-btn" id="fullscreenBtn"><i class="fas fa-expand"></i><span>Fullscreen</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings panel (dropdown) -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-row">
+            <label>Font size: <span id="fontSizeValue">14</span>px</label>
+            <input type="range" id="fontSizeSlider" min="10" max="24" value="14" step="1">
+        </div>
+        <div class="settings-row">
+            <label>Tab size</label>
+            <select id="tabSizeSelect">
+                <option value="2">2 spaces</option>
+                <option value="4" selected>4 spaces</option>
+                <option value="8">8 spaces</option>
+            </select>
+        </div>
+        <div class="settings-row">
+            <label>Line wrap</label>
+            <input type="checkbox" id="lineWrapCheck" checked>
+        </div>
+        <div class="settings-row">
+            <label>Auto‑close tags</label>
+            <input type="checkbox" id="autoCloseTagsCheck" checked>
+        </div>
+        <div class="settings-row">
+            <label>Match brackets</label>
+            <input type="checkbox" id="matchBracketsCheck" checked>
+        </div>
+        <div class="settings-row">
+            <label>Theme</label>
+            <select id="themeSelect">
+                <option value="black" selected>Pure black</option>
+                <option value="darkgray">Dark gray</option>
+                <option value="darkblue">Dark blue</option>
+                <option value="monokai">Monokai</option>
+                <option value="solarized">Solarized</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Modals for new features -->
+    <!-- Share modal -->
+    <div class="modal-overlay" id="shareModal">
+        <div class="modal">
+            <h3><i class="fas fa-share-alt"></i> Share this project</h3>
+            <p>Share this link with others to collaborate in real‑time:</p>
+            <input type="text" id="shareLink" readonly>
+            <p>Or enter a peer ID to connect:</p>
+            <input type="text" id="peerIdInput" placeholder="Peer ID">
+            <div>
+                <button class="primary" id="connectPeerBtn">Connect</button>
+                <button id="closeShareModal">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commit modal (version control) -->
+    <div class="modal-overlay" id="commitModal">
+        <div class="modal">
+            <h3><i class="fas fa-code-branch"></i> Version Control</h3>
+            <input type="text" id="commitMessage" placeholder="Commit message">
+            <button class="primary" id="saveCommitBtn">Commit project</button>
+            <h4>History</h4>
+            <div class="item-list" id="commitList"></div>
+            <button id="closeCommitModal">Close</button>
+        </div>
+    </div>
+
+    <!-- Snippet modal -->
+    <div class="modal-overlay" id="snippetModal">
+        <div class="modal">
+            <h3><i class="fas fa-cut"></i> Snippet Library</h3>
+            <h4>Save selected code</h4>
+            <input type="text" id="snippetName" placeholder="Snippet name">
+            <button class="primary" id="saveSnippetBtn">Save snippet</button>
+            <h4>Your snippets</h4>
+            <div class="item-list" id="snippetList"></div>
+            <button id="closeSnippetModal">Close</button>
+        </div>
+    </div>
+
+    <!-- SERVICE WORKER for offline & PWA -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                const swCode = `
+                    const CACHE_NAME = 'webpad-v7';
+                    self.addEventListener('install', e => {
+                        e.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(['./'])));
+                    });
+                    self.addEventListener('fetch', e => {
+                        e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+                    });
+                `;
+                const blob = new Blob([swCode], { type: 'application/javascript' });
+                const url = URL.createObjectURL(blob);
+                navigator.serviceWorker.register(url).then(reg => {
+                    console.log('ServiceWorker registered');
+                    URL.revokeObjectURL(url);
+                }).catch(err => console.log('SW registration failed:', err));
+            });
+        }
+    </script>
+
+    <!-- MAIN APPLICATION SCRIPT -->
+    <script>
+        (function() {
+            const PROJECTS_KEY = 'webpad_projects';
+            const CURRENT_PROJECT_KEY = 'webpad_current_project';
+            const THEME_KEY = 'webpad_theme';
+            const SYNTAX_KEY = 'webpad_syntax';
+            const SETTINGS_KEY = 'webpad_settings';
+            const COMMITS_KEY = 'webpad_commits';
+            const SNIPPETS_KEY = 'webpad_snippets';
+
+            // Data structure: array of projects, each with id, name, files (object), activeFile
+            let projects = [];
+            let currentProjectId = null;
+            let syntaxEnabled = localStorage.getItem(SYNTAX_KEY) !== 'false';
+            let currentTheme = localStorage.getItem(THEME_KEY) || 'black';
+            let previewActive = false;
+            let searchTerm = '';
+            let settings = {
+                fontSize: 14,
+                tabSize: 4,
+                lineWrap: true,
+                autoCloseTags: true,
+                matchBrackets: true
+            };
+            let terminal = null;
+            let terminalFit = null;
+            let terminalVisible = false;
+            let currentDir = ''; // virtual current directory (empty = root)
+
+            // Collaboration
+            let peer = null;
+            let conn = null;
+            let peerId = null;
+
+            // Version control commits (per project)
+            let commits = {};
+
+            // Snippets
+            let snippets = [];
+
+            // Load settings
+            const storedSettings = localStorage.getItem(SETTINGS_KEY);
+            if (storedSettings) {
+                try { settings = { ...settings, ...JSON.parse(storedSettings) }; } catch {}
+            }
+
+            // Load commits
+            const storedCommits = localStorage.getItem(COMMITS_KEY);
+            if (storedCommits) {
+                try { commits = JSON.parse(storedCommits); } catch { commits = {}; }
+            }
+
+            // Load snippets
+            const storedSnippets = localStorage.getItem(SNIPPETS_KEY);
+            if (storedSnippets) {
+                try { snippets = JSON.parse(storedSnippets); } catch { snippets = []; }
+            }
+
+            // DOM elements
+            const editorArea = document.getElementById('editorArea');
+            const fileTreeEl = document.getElementById('fileTree');
+            const editorTextarea = document.getElementById('editorText');
+            const docTitle = document.getElementById('docTitle');
+            const wordSpan = document.getElementById('wordCount');
+            const charSpan = document.getElementById('charCount');
+            const savedIndicator = document.getElementById('savedIndicator');
+            const copyBtn = document.getElementById('copyBtn');
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const downloadZipBtn = document.getElementById('downloadZipBtn');
+            const uploadInput = document.getElementById('uploadFile');
+            const uploadZip = document.getElementById('uploadZip');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const menuBtn = document.getElementById('menuBtn');
+            const closeSidebar = document.getElementById('closeSidebar');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const findInput = document.getElementById('findInput');
+            const matchCountSpan = document.getElementById('matchCount');
+            const previewToggle = document.getElementById('previewToggle');
+            const editorPreviewContainer = document.getElementById('editorPreviewContainer');
+            const previewFrame = document.getElementById('previewFrame');
+            const addHtmlBtn = document.getElementById('addHtmlBtn');
+            const addCssBtn = document.getElementById('addCssBtn');
+            const addJsBtn = document.getElementById('addJsBtn');
+            const newProjectBtn = document.getElementById('newProjectBtn');
+            const projectsListEl = document.getElementById('projectsList');
+            const projectSearch = document.getElementById('projectSearch');
+            const settingsBtn = document.getElementById('settingsBtn');
+            const settingsPanel = document.getElementById('settingsPanel');
+            const fontSizeSlider = document.getElementById('fontSizeSlider');
+            const fontSizeValue = document.getElementById('fontSizeValue');
+            const tabSizeSelect = document.getElementById('tabSizeSelect');
+            const lineWrapCheck = document.getElementById('lineWrapCheck');
+            const autoCloseTagsCheck = document.getElementById('autoCloseTagsCheck');
+            const matchBracketsCheck = document.getElementById('matchBracketsCheck');
+            const themeSelect = document.getElementById('themeSelect');
+            const terminalBtn = document.getElementById('terminalBtn');
+            const terminalContainer = document.getElementById('terminalContainer');
+            const terminalDiv = document.getElementById('terminal');
+
+            // New feature buttons
+            const shareBtn = document.getElementById('shareBtn');
+            const commitBtn = document.getElementById('commitBtn');
+            const snippetBtn = document.getElementById('snippetBtn');
+            const shareModal = document.getElementById('shareModal');
+            const commitModal = document.getElementById('commitModal');
+            const snippetModal = document.getElementById('snippetModal');
+            const shareLink = document.getElementById('shareLink');
+            const peerIdInput = document.getElementById('peerIdInput');
+            const connectPeerBtn = document.getElementById('connectPeerBtn');
+            const closeShareModal = document.getElementById('closeShareModal');
+            const commitMessage = document.getElementById('commitMessage');
+            const saveCommitBtn = document.getElementById('saveCommitBtn');
+            const commitList = document.getElementById('commitList');
+            const closeCommitModal = document.getElementById('closeCommitModal');
+            const snippetName = document.getElementById('snippetName');
+            const saveSnippetBtn = document.getElementById('saveSnippetBtn');
+            const snippetList = document.getElementById('snippetList');
+            const closeSnippetModal = document.getElementById('closeSnippetModal');
+
+            // Helper to generate unique ID
+            function generateId() {
+                return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+            }
+
+            // Load projects from localStorage
+            function loadProjects() {
+                const stored = localStorage.getItem(PROJECTS_KEY);
+                if (stored) {
+                    try {
+                        projects = JSON.parse(stored);
+                    } catch { projects = []; }
+                }
+                if (!projects || projects.length === 0) {
+                    // Create default project
+                    const defaultId = generateId();
+                    projects = [{
+                        id: defaultId,
+                        name: 'My Project',
+                        files: {
+                            'index.html': '<!DOCTYPE html>\n<html>\n<head>\n    <title>My Page</title>\n</head>\n<body>\n    <h1>Hello, Webpad!</h1>\n</body>\n</html>',
+                            'style.css': 'body { background: #000; color: #fff; }',
+                            'script.js': 'console.log("Hello from Webpad!");'
+                        },
+                        activeFile: 'index.html'
+                    }];
+                    currentProjectId = defaultId;
+                } else {
+                    // Load current project id
+                    const storedId = localStorage.getItem(CURRENT_PROJECT_KEY);
+                    if (storedId && projects.find(p => p.id === storedId)) {
+                        currentProjectId = storedId;
+                    } else {
+                        currentProjectId = projects[0].id;
+                    }
+                }
+                // Ensure each project has activeFile
+                projects.forEach(p => {
+                    if (!p.activeFile || !p.files[p.activeFile]) {
+                        const files = Object.keys(p.files);
+                        p.activeFile = files.length ? files[0] : null;
+                    }
+                });
+                renderProjects();
+                renderFileTreeForCurrent();
+                loadActiveFile();
+            }
+
+            function saveProjects() {
+                localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+                if (currentProjectId) {
+                    localStorage.setItem(CURRENT_PROJECT_KEY, currentProjectId);
+                }
+            }
+
+            // Get current project object
+            function getCurrentProject() {
+                return projects.find(p => p.id === currentProjectId);
+            }
+
+            // Render projects list with search filter
+            function renderProjects() {
+                const filtered = projects.filter(p => p.name.toLowerCase().includes(searchTerm.toLowerCase()));
+                projectsListEl.innerHTML = '';
+                filtered.forEach(proj => {
+                    const div = document.createElement('div');
+                    div.className = `project-item ${proj.id === currentProjectId ? 'active' : ''}`;
+                    div.dataset.id = proj.id;
+                    div.innerHTML = `
+                        <span class="project-name">${escapeHtml(proj.name)}</span>
+                        <span class="project-actions">
+                            <button class="rename-project" title="Rename"><i class="fas fa-pencil-alt"></i></button>
+                            <button class="delete-project" title="Delete"><i class="fas fa-trash"></i></button>
+                        </span>
+                    `;
+                    div.addEventListener('click', (e) => {
+                        if (e.target.closest('.rename-project') || e.target.closest('.delete-project')) return;
+                        switchProject(proj.id);
+                    });
+                    const renameBtn = div.querySelector('.rename-project');
+                    renameBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        renameProject(proj.id);
+                    });
+                    const deleteBtn = div.querySelector('.delete-project');
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteProject(proj.id);
+                    });
+                    projectsListEl.appendChild(div);
+                });
+            }
+
+            // Switch to a different project
+            function switchProject(projId) {
+                // Save current file content
+                const current = getCurrentProject();
+                if (current && current.activeFile) {
+                    current.files[current.activeFile] = cm.getValue();
+                }
+                currentProjectId = projId;
+                currentDir = ''; // reset terminal directory
+                saveProjects();
+                renderProjects();
+                renderFileTreeForCurrent();
+                loadActiveFile();
+                if (previewActive) updatePreview();
+                if (terminal) terminal.clear();
+            }
+
+            // Rename project
+            function renameProject(projId) {
+                const proj = projects.find(p => p.id === projId);
+                if (!proj) return;
+                const newName = prompt('Enter new project name:', proj.name);
+                if (newName && newName.trim()) {
+                    proj.name = newName.trim();
+                    saveProjects();
+                    renderProjects();
+                }
+            }
+
+            // Delete project
+            function deleteProject(projId) {
+                if (projects.length === 1) {
+                    alert('Cannot delete the only project.');
+                    return;
+                }
+                if (!confirm('Delete this project? All files will be lost.')) return;
+                projects = projects.filter(p => p.id !== projId);
+                if (currentProjectId === projId) {
+                    currentProjectId = projects[0].id;
+                }
+                saveProjects();
+                renderProjects();
+                renderFileTreeForCurrent();
+                loadActiveFile();
+                if (previewActive) updatePreview();
+            }
+
+            // Create new project
+            function createNewProject() {
+                const newId = generateId();
+                projects.push({
+                    id: newId,
+                    name: 'New Project',
+                    files: {
+                        'index.html': '<!DOCTYPE html>\n<html>\n<head>\n    <title>New Page</title>\n</head>\n<body>\n    <h1>Hello, World!</h1>\n</body>\n</html>',
+                        'style.css': 'body { background: #000; color: #fff; }',
+                        'script.js': 'console.log("Hello!");'
+                    },
+                    activeFile: 'index.html'
+                });
+                switchProject(newId);
+            }
+
+            // Render file tree for current project
+            function renderFileTreeForCurrent() {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                fileTreeEl.innerHTML = '';
+                const fileNames = Object.keys(proj.files).sort();
+                fileNames.forEach(file => {
+                    const ext = file.split('.').pop();
+                    let icon = 'fa-file-code';
+                    if (ext === 'html' || ext === 'htm') icon = 'fab fa-html5';
+                    else if (ext === 'css') icon = 'fab fa-css3-alt';
+                    else if (ext === 'js') icon = 'fab fa-js';
+                    const div = document.createElement('div');
+                    div.className = `file-item ${proj.activeFile === file ? 'active' : ''}`;
+                    div.dataset.file = file;
+                    div.innerHTML = `
+                        <span class="file-name"><i class="${icon}" style="margin-right: 6px;"></i>${escapeHtml(file)}</span>
+                        <span class="file-actions">
+                            <button class="rename-file" title="Rename"><i class="fas fa-pencil-alt"></i></button>
+                            <button class="delete-file" title="Delete"><i class="fas fa-trash"></i></button>
+                        </span>
+                    `;
+                    div.addEventListener('click', (e) => {
+                        if (e.target.closest('.rename-file') || e.target.closest('.delete-file')) return;
+                        setActiveFile(file);
+                        closeSidebarFunc();
+                    });
+                    const renameBtn = div.querySelector('.rename-file');
+                    renameBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        renameFile(file);
+                    });
+                    const deleteBtn = div.querySelector('.delete-file');
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteFile(file);
+                    });
+                    fileTreeEl.appendChild(div);
+                });
+            }
+
+            // Set active file in current project
+            function setActiveFile(filename) {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                // Save current file content
+                if (proj.activeFile) {
+                    proj.files[proj.activeFile] = cm.getValue();
+                }
+                proj.activeFile = filename;
+                saveProjects();
+                renderFileTreeForCurrent();
+                loadActiveFile();
+            }
+
+            // Load active file into editor
+            function loadActiveFile() {
+                const proj = getCurrentProject();
+                if (!proj || !proj.activeFile) return;
+                const content = proj.files[proj.activeFile] || '';
+                cm.setValue(content);
+                docTitle.value = proj.activeFile;
+                updateWordCount();
+                // Set CodeMirror mode based on extension
+                const ext = proj.activeFile.split('.').pop();
+                let mode = 'htmlmixed';
+                if (ext === 'css') mode = 'css';
+                else if (ext === 'js') mode = 'javascript';
+                else mode = 'htmlmixed';
+                cm.setOption('mode', syntaxEnabled ? mode : null);
+                // Clear search
+                findInput.value = '';
+                clearMarks();
+                matchCountSpan.textContent = '';
+                if (previewActive) updatePreview();
+                showSavedIndicator(false);
+            }
+
+            // Rename file in current project
+            function renameFile(oldName) {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const newName = prompt('Enter new filename:', oldName);
+                if (!newName || newName === oldName) return;
+                if (proj.files[newName]) {
+                    alert('File already exists.');
+                    return;
+                }
+                proj.files[newName] = proj.files[oldName];
+                delete proj.files[oldName];
+                if (proj.activeFile === oldName) {
+                    proj.activeFile = newName;
+                    docTitle.value = newName;
+                }
+                saveProjects();
+                renderFileTreeForCurrent();
+                if (previewActive) updatePreview();
+            }
+
+            // Delete file from current project
+            function deleteFile(filename) {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                if (Object.keys(proj.files).length === 1) {
+                    alert('Cannot delete the only file.');
+                    return;
+                }
+                if (!confirm(`Delete ${filename}?`)) return;
+                delete proj.files[filename];
+                if (proj.activeFile === filename) {
+                    proj.activeFile = Object.keys(proj.files)[0];
+                }
+                saveProjects();
+                renderFileTreeForCurrent();
+                loadActiveFile();
+                if (previewActive) updatePreview();
+            }
+
+            // Add new file to current project
+            function addFile(extension, defaultName) {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                let filename = prompt(`Enter ${extension} filename:`, defaultName);
+                if (!filename) return;
+                if (!filename.endsWith(`.${extension}`)) filename += `.${extension}`;
+                if (proj.files[filename]) {
+                    alert('File already exists.');
+                    return;
+                }
+                let content = '';
+                if (extension === 'html') content = '<!DOCTYPE html>\n<html>\n<head>\n    <title>New Page</title>\n</head>\n<body>\n    \n</body>\n</html>';
+                else if (extension === 'css') content = '/* styles.css */\n';
+                else if (extension === 'js') content = '// script.js\n';
+                proj.files[filename] = content;
+                saveProjects();
+                renderFileTreeForCurrent();
+                setActiveFile(filename);
+                if (previewActive) updatePreview();
+            }
+
+            addHtmlBtn.addEventListener('click', () => addFile('html', 'index.html'));
+            addCssBtn.addEventListener('click', () => addFile('css', 'style.css'));
+            addJsBtn.addEventListener('click', () => addFile('js', 'script.js'));
+
+            newProjectBtn.addEventListener('click', createNewProject);
+
+            // Search projects
+            projectSearch.addEventListener('input', (e) => {
+                searchTerm = e.target.value;
+                renderProjects();
+            });
+
+            // CodeMirror initialisation
+            const cm = CodeMirror.fromTextArea(editorTextarea, {
+                lineNumbers: true,
+                mode: syntaxEnabled ? 'htmlmixed' : null,
+                theme: currentTheme === 'black' ? 'material' : 
+                       (currentTheme === 'monokai' ? 'monokai' : 
+                       (currentTheme === 'solarized' ? 'solarized' : 'material')),
+                lineWrapping: settings.lineWrap,
+                indentUnit: settings.tabSize,
+                autoCloseTags: settings.autoCloseTags,
+                matchBrackets: settings.matchBrackets,
+                matchTags: { bothTags: true },
+                extraKeys: {
+                    "Ctrl-Space": "autocomplete",
+                    "Tab": "emmetExpandAbbreviation"
+                }
+            });
+            cm.setSize('100%', '100%');
+
+            // Apply settings to CodeMirror
+            function applySettings() {
+                cm.setOption('lineWrapping', settings.lineWrap);
+                cm.setOption('indentUnit', settings.tabSize);
+                cm.setOption('autoCloseTags', settings.autoCloseTags);
+                cm.setOption('matchBrackets', settings.matchBrackets);
+                cm.getWrapperElement().style.fontSize = settings.fontSize + 'px';
+                fontSizeValue.textContent = settings.fontSize;
+                fontSizeSlider.value = settings.fontSize;
+                tabSizeSelect.value = settings.tabSize;
+                lineWrapCheck.checked = settings.lineWrap;
+                autoCloseTagsCheck.checked = settings.autoCloseTags;
+                matchBracketsCheck.checked = settings.matchBrackets;
+                themeSelect.value = currentTheme;
+                // Change CodeMirror theme
+                let cmTheme = 'material';
+                if (currentTheme === 'monokai') cmTheme = 'monokai';
+                else if (currentTheme === 'solarized') cmTheme = 'solarized';
+                else cmTheme = 'material';
+                cm.setOption('theme', cmTheme);
+                // Apply body class for custom vars
+                document.body.className = `theme-${currentTheme}`;
+                // Update terminal colors (simple)
+                if (terminal) {
+                    terminal.setOption('theme', {
+                        background: getComputedStyle(document.body).getPropertyValue('--terminal-bg').trim(),
+                        foreground: getComputedStyle(document.body).getPropertyValue('--text-primary').trim(),
+                        cursor: getComputedStyle(document.body).getPropertyValue('--accent').trim(),
+                    });
+                }
+            }
+
+            // Save settings
+            function saveSettings() {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+                localStorage.setItem(THEME_KEY, currentTheme);
+            }
+
+            // Theme select
+            themeSelect.addEventListener('change', () => {
+                currentTheme = themeSelect.value;
+                applySettings();
+                saveSettings();
+                if (previewActive) updatePreview();
+            });
+
+            fontSizeSlider.addEventListener('input', () => {
+                settings.fontSize = parseInt(fontSizeSlider.value);
+                applySettings();
+                saveSettings();
+            });
+
+            tabSizeSelect.addEventListener('change', () => {
+                settings.tabSize = parseInt(tabSizeSelect.value);
+                applySettings();
+                saveSettings();
+            });
+
+            lineWrapCheck.addEventListener('change', () => {
+                settings.lineWrap = lineWrapCheck.checked;
+                applySettings();
+                saveSettings();
+            });
+
+            autoCloseTagsCheck.addEventListener('change', () => {
+                settings.autoCloseTags = autoCloseTagsCheck.checked;
+                applySettings();
+                saveSettings();
+            });
+
+            matchBracketsCheck.addEventListener('change', () => {
+                settings.matchBrackets = matchBracketsCheck.checked;
+                applySettings();
+                saveSettings();
+            });
+
+            // Settings panel toggle
+            settingsBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                settingsPanel.classList.toggle('show');
+            });
+            document.addEventListener('click', (e) => {
+                if (!settingsPanel.contains(e.target) && !settingsBtn.contains(e.target)) {
+                    settingsPanel.classList.remove('show');
+                }
+            });
+
+            // Undo/Redo
+            undoBtn.addEventListener('click', () => cm.undo());
+            redoBtn.addEventListener('click', () => cm.redo());
+
+            // Auto-save indicator
+            let saveTimer;
+            function showSavedIndicator(show = true) {
+                savedIndicator.classList.toggle('show', show);
+                if (show) {
+                    clearTimeout(saveTimer);
+                    saveTimer = setTimeout(() => savedIndicator.classList.remove('show'), 1500);
+                }
+            }
+
+            // Search & highlight
+            let marks = [];
+            function clearMarks() {
+                marks.forEach(m => m.clear());
+                marks = [];
+            }
+            function findAndHighlight(query) {
+                clearMarks();
+                if (!query.trim()) {
+                    matchCountSpan.textContent = '';
+                    return;
+                }
+                const cursor = cm.getSearchCursor(query, { line: 0, ch: 0 }, { caseFold: true });
+                let count = 0;
+                while (cursor.findNext()) {
+                    marks.push(cm.markText(cursor.from(), cursor.to(), { className: 'cm-search-match', css: 'background: var(--highlight-bg);' }));
+                    count++;
+                }
+                matchCountSpan.textContent = count ? `${count} match${count>1?'es':''}` : 'no matches';
+            }
+            findInput.addEventListener('input', (e) => findAndHighlight(e.target.value));
+
+            // Update word count
+            function updateWordCount() {
+                const text = cm.getValue();
+                const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+                const chars = text.length;
+                wordSpan.innerHTML = `<i class="fas fa-word"></i> ${words}`;
+                charSpan.innerHTML = `<i class="fas fa-font"></i> ${chars}`;
+            }
+
+            // Save current file content on change
+            cm.on('change', () => {
+                const proj = getCurrentProject();
+                if (proj && proj.activeFile) {
+                    proj.files[proj.activeFile] = cm.getValue();
+                    saveProjects();
+                    showSavedIndicator(true);
+                }
+                updateWordCount();
+                if (previewActive) updatePreview();
+                if (findInput.value.trim()) findAndHighlight(findInput.value);
+                else { clearMarks(); matchCountSpan.textContent = ''; }
+                // Broadcast change to peer if connected
+                if (conn && conn.open) {
+                    conn.send({
+                        type: 'fileChange',
+                        file: proj.activeFile,
+                        content: cm.getValue()
+                    });
+                }
+            });
+
+            // Preview generation (combine all files of current project) - FIXED white screen
+            function updatePreview() {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const htmlFile = Object.keys(proj.files).find(f => f.endsWith('.html')) || '';
+                let htmlContent = htmlFile ? proj.files[htmlFile] : '';
+                const cssContents = [];
+                const jsContents = [];
+                for (let file in proj.files) {
+                    if (file.endsWith('.css')) cssContents.push(proj.files[file]);
+                    else if (file.endsWith('.js')) jsContents.push(proj.files[file]);
+                }
+                // If no HTML file, create a minimal one that includes CSS/JS
+                if (!htmlContent) {
+                    htmlContent = '<!DOCTYPE html>\n<html>\n<head>\n    <title>Preview</title>\n</head>\n<body>\n    <p>No HTML file found. This is a generated preview.</p>\n</body>\n</html>';
+                }
+                let combined = htmlContent;
+                if (cssContents.length) {
+                    const styleTag = `<style>\n${cssContents.join('\n')}\n</style>`;
+                    if (combined.includes('</head>')) {
+                        combined = combined.replace('</head>', styleTag + '\n</head>');
+                    } else {
+                        combined = combined.replace('<head>', '<head>\n' + styleTag);
+                    }
+                }
+                if (jsContents.length) {
+                    const scriptTag = `<script>\n${jsContents.join('\n')}\n<\/script>`;
+                    if (combined.includes('</body>')) {
+                        combined = combined.replace('</body>', scriptTag + '\n</body>');
+                    } else {
+                        combined = combined + '\n' + scriptTag;
+                    }
+                }
+                previewFrame.srcdoc = combined;
+            }
+
+            // Preview toggle
+            previewToggle.addEventListener('click', () => {
+                previewActive = !previewActive;
+                previewToggle.classList.toggle('active', previewActive);
+                editorPreviewContainer.classList.toggle('preview-active', previewActive);
+                if (previewActive) updatePreview();
+            });
+
+            // Sidebar controls
+            function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('active'); }
+            function closeSidebarFunc() { sidebar.classList.remove('open'); overlay.classList.remove('active'); }
+            menuBtn.addEventListener('click', openSidebar);
+            closeSidebar.addEventListener('click', closeSidebarFunc);
+            overlay.addEventListener('click', closeSidebarFunc);
+
+            // Copy button
+            copyBtn.addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(cm.getValue()); alert('Copied!'); } catch { alert('Copy failed'); }
+            });
+
+            // External preview button (new tab)
+            previewBtn.addEventListener('click', () => {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const htmlFile = Object.keys(proj.files).find(f => f.endsWith('.html')) || '';
+                const htmlContent = htmlFile ? proj.files[htmlFile] : '';
+                const cssContents = [];
+                const jsContents = [];
+                for (let file in proj.files) {
+                    if (file.endsWith('.css')) cssContents.push(proj.files[file]);
+                    else if (file.endsWith('.js')) jsContents.push(proj.files[file]);
+                }
+                let combined = htmlContent || '<!DOCTYPE html>\n<html>\n<head>\n    <title>Preview</title>\n</head>\n<body>\n    <p>No HTML file.</p>\n</body>\n</html>';
+                if (cssContents.length) {
+                    const styleTag = `<style>\n${cssContents.join('\n')}\n</style>`;
+                    if (combined.includes('</head>')) {
+                        combined = combined.replace('</head>', styleTag + '\n</head>');
+                    } else {
+                        combined = combined.replace('<head>', '<head>\n' + styleTag);
+                    }
+                }
+                if (jsContents.length) {
+                    const scriptTag = `<script>\n${jsContents.join('\n')}\n<\/script>`;
+                    if (combined.includes('</body>')) {
+                        combined = combined.replace('</body>', scriptTag + '\n</body>');
+                    } else {
+                        combined = combined + '\n' + scriptTag;
+                    }
+                }
+                const blob = new Blob([combined], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                window.open(url, '_blank');
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+            });
+
+            // Download current file
+            downloadBtn.addEventListener('click', () => {
+                const proj = getCurrentProject();
+                if (!proj || !proj.activeFile) return;
+                let defaultName = proj.activeFile;
+                let fileName = prompt('Enter file name:', defaultName);
+                if (!fileName) return;
+                const content = cm.getValue();
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = fileName; a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // Download project as ZIP
+            downloadZipBtn.addEventListener('click', async () => {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const zip = new JSZip();
+                for (let [name, content] of Object.entries(proj.files)) {
+                    zip.file(name, content);
+                }
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = (proj.name || 'project') + '.zip';
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // Upload ZIP
+            uploadZip.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const zip = new JSZip();
+                const zipData = await zip.loadAsync(file);
+                const files = {};
+                const promises = [];
+                zipData.forEach((relativePath, zipEntry) => {
+                    if (!zipEntry.dir) {
+                        promises.push(zipEntry.async('string').then(content => {
+                            files[relativePath] = content;
+                        }));
+                    }
+                });
+                Promise.all(promises).then(() => {
+                    if (Object.keys(files).length === 0) return;
+                    const newId = generateId();
+                    projects.push({
+                        id: newId,
+                        name: file.name.replace('.zip', '') || 'Imported',
+                        files: files,
+                        activeFile: Object.keys(files).find(f => f.endsWith('.html')) || Object.keys(files)[0]
+                    });
+                    switchProject(newId);
+                });
+            });
+
+            // Upload file (add to current project)
+            uploadInput.addEventListener('change', (e) => {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const filename = file.name;
+                    proj.files[filename] = ev.target.result;
+                    saveProjects();
+                    renderFileTreeForCurrent();
+                    setActiveFile(filename);
+                };
+                reader.readAsText(file);
+                uploadInput.value = '';
+            });
+
+            // Fullscreen
+            fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                    fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i><span>Exit</span>';
+                } else {
+                    document.exitFullscreen();
+                    fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i><span>Fullscreen</span>';
+                }
+            });
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement) fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i><span>Fullscreen</span>';
+            });
+
+            // Terminal functions
+            function initTerminal() {
+                if (terminal) return;
+                terminal = new Terminal({
+                    theme: {
+                        background: getComputedStyle(document.body).getPropertyValue('--terminal-bg').trim(),
+                        foreground: getComputedStyle(document.body).getPropertyValue('--text-primary').trim(),
+                        cursor: getComputedStyle(document.body).getPropertyValue('--accent').trim(),
+                    },
+                    cursorBlink: true,
+                    fontSize: 13,
+                });
+                terminalFit = new FitAddon.FitAddon();
+                terminal.loadAddon(terminalFit);
+                terminal.open(terminalDiv);
+                terminalFit.fit();
+                terminal.writeln('Webpad Terminal – Unix-like commands on project files.');
+                terminal.writeln('Type "help" for available commands.');
+                terminal.write(`\r\n${currentDir || '/'} $ `);
+
+                terminal.onData(data => {
+                    handleTerminalInput(data);
+                });
+            }
+
+            let lineBuffer = '';
+            function handleTerminalInput(data) {
+                if (data === '\r') { // Enter
+                    terminal.write('\r\n');
+                    processCommand(lineBuffer);
+                    lineBuffer = '';
+                    terminal.write(`${currentDir || '/'} $ `);
+                } else if (data === '\x7f') { // Backspace
+                    if (lineBuffer.length > 0) {
+                        lineBuffer = lineBuffer.slice(0, -1);
+                        terminal.write('\b \b');
+                    }
+                } else if (data === '\x03') { // Ctrl+C
+                    terminal.write('^C\r\n');
+                    lineBuffer = '';
+                    terminal.write(`${currentDir || '/'} $ `);
+                } else {
+                    lineBuffer += data;
+                    terminal.write(data);
+                }
+            }
+
+            function processCommand(cmd) {
+                cmd = cmd.trim();
+                if (!cmd) return;
+                const parts = cmd.split(/\s+/);
+                const command = parts[0];
+                const args = parts.slice(1);
+
+                const proj = getCurrentProject();
+                if (!proj) {
+                    terminal.writeln('No project selected.');
+                    return;
+                }
+
+                switch (command) {
+                    case 'help':
+                        terminal.writeln('Available commands:');
+                        terminal.writeln('  ls [path]              List files/directories');
+                        terminal.writeln('  cat <file>             Display file content');
+                        terminal.writeln('  rm <file>              Delete file');
+                        terminal.writeln('  mkdir <dir>            Create directory (adds a placeholder file)');
+                        terminal.writeln('  touch <file>           Create empty file');
+                        terminal.writeln('  echo <text> > <file>   Write text to file');
+                        terminal.writeln('  cd <dir>               Change directory');
+                        terminal.writeln('  pwd                    Print working directory');
+                        terminal.writeln('  clear                  Clear terminal');
+                        terminal.writeln('  whoami                 Show user');
+                        terminal.writeln('  date                   Show current date/time');
+                        terminal.writeln('  help                   Show this help');
+                        break;
+
+                    case 'clear':
+                        terminal.clear();
+                        break;
+
+                    case 'whoami':
+                        terminal.writeln('webpad-user');
+                        break;
+
+                    case 'date':
+                        terminal.writeln(new Date().toString());
+                        break;
+
+                    case 'ls': {
+                        const targetDir = args[0] || currentDir;
+                        const files = Object.keys(proj.files);
+                        const shown = files.filter(f => f.startsWith(targetDir) && f !== targetDir)
+                                           .map(f => f.substring(targetDir.length).split('/')[0])
+                                           .filter((v, i, a) => a.indexOf(v) === i);
+                        if (shown.length) {
+                            terminal.writeln(shown.join('  '));
+                        } else {
+                            terminal.writeln('');
+                        }
+                        break;
+                    }
+
+                    case 'cat': {
+                        if (args.length === 0) {
+                            terminal.writeln('cat: missing file operand');
+                            break;
+                        }
+                        const file = args[0];
+                        if (proj.files[file]) {
+                            terminal.writeln(proj.files[file]);
+                        } else {
+                            terminal.writeln(`cat: ${file}: No such file`);
+                        }
+                        break;
+                    }
+
+                    case 'rm': {
+                        if (args.length === 0) {
+                            terminal.writeln('rm: missing operand');
+                            break;
+                        }
+                        const file = args[0];
+                        if (proj.files[file]) {
+                            delete proj.files[file];
+                            saveProjects();
+                            renderFileTreeForCurrent();
+                            if (proj.activeFile === file) {
+                                proj.activeFile = Object.keys(proj.files)[0];
+                                loadActiveFile();
+                            }
+                            terminal.writeln(`Removed ${file}`);
+                        } else {
+                            terminal.writeln(`rm: ${file}: No such file`);
+                        }
+                        break;
+                    }
+
+                    case 'mkdir': {
+                        if (args.length === 0) {
+                            terminal.writeln('mkdir: missing operand');
+                            break;
+                        }
+                        const dir = args[0].endsWith('/') ? args[0] : args[0] + '/';
+                        if (proj.files[dir]) {
+                            terminal.writeln(`mkdir: ${dir}: File exists`);
+                        } else {
+                            proj.files[dir] = ''; // placeholder for directory
+                            saveProjects();
+                            renderFileTreeForCurrent();
+                            terminal.writeln(`Created directory ${dir}`);
+                        }
+                        break;
+                    }
+
+                    case 'touch': {
+                        if (args.length === 0) {
+                            terminal.writeln('touch: missing file operand');
+                            break;
+                        }
+                        const file = args[0];
+                        if (proj.files[file]) {
+                            terminal.writeln(`touch: ${file}: File already exists`);
+                        } else {
+                            proj.files[file] = '';
+                            saveProjects();
+                            renderFileTreeForCurrent();
+                            terminal.writeln(`Created ${file}`);
+                        }
+                        break;
+                    }
+
+                    case 'echo': {
+                        const echoArgs = cmd.slice(5).trim();
+                        const match = echoArgs.match(/^(.*?)\s*>\s*(.+)$/);
+                        if (match) {
+                            const content = match[1].trim();
+                            const file = match[2].trim();
+                            proj.files[file] = content;
+                            saveProjects();
+                            renderFileTreeForCurrent();
+                            terminal.writeln(`Written to ${file}`);
+                        } else {
+                            terminal.writeln(echoArgs);
+                        }
+                        break;
+                    }
+
+                    case 'cd': {
+                        if (args.length === 0) {
+                            currentDir = '';
+                        } else {
+                            const newDir = args[0];
+                            // simplistic: allow any string, but we don't validate
+                            currentDir = newDir.endsWith('/') ? newDir : newDir + '/';
+                        }
+                        break;
+                    }
+
+                    case 'pwd':
+                        terminal.writeln(currentDir || '/');
+                        break;
+
+                    default:
+                        terminal.writeln(`${command}: command not found`);
+                }
+            }
+
+            terminalBtn.addEventListener('click', () => {
+                terminalVisible = !terminalVisible;
+                terminalContainer.classList.toggle('show', terminalVisible);
+                if (terminalVisible) {
+                    initTerminal();
+                    setTimeout(() => terminalFit.fit(), 50);
+                }
+            });
+
+            // Collaboration
+            function initPeer() {
+                if (peer) return;
+                peer = new Peer();
+                peer.on('open', (id) => {
+                    peerId = id;
+                    shareLink.value = window.location.href.split('#')[0] + '#peer=' + id;
+                });
+                peer.on('connection', (connection) => {
+                    conn = connection;
+                    conn.on('data', (data) => {
+                        if (data.type === 'fileChange') {
+                            const proj = getCurrentProject();
+                            if (proj && data.file) {
+                                proj.files[data.file] = data.content;
+                                if (proj.activeFile === data.file) {
+                                    cm.setValue(data.content);
+                                }
+                                renderFileTreeForCurrent();
+                                if (previewActive) updatePreview();
+                            }
+                        }
+                    });
+                });
+            }
+
+            shareBtn.addEventListener('click', () => {
+                initPeer();
+                shareModal.classList.add('show');
+            });
+
+            connectPeerBtn.addEventListener('click', () => {
+                const id = peerIdInput.value.trim();
+                if (!id) return;
+                initPeer();
+                conn = peer.connect(id);
+                conn.on('open', () => {
+                    shareModal.classList.remove('show');
+                });
+                conn.on('data', (data) => {
+                    if (data.type === 'fileChange') {
+                        const proj = getCurrentProject();
+                        if (proj && data.file) {
+                            proj.files[data.file] = data.content;
+                            if (proj.activeFile === data.file) {
+                                cm.setValue(data.content);
+                            }
+                            renderFileTreeForCurrent();
+                            if (previewActive) updatePreview();
+                        }
+                    }
+                });
+            });
+
+            closeShareModal.addEventListener('click', () => shareModal.classList.remove('show'));
+
+            // Version control
+            function renderCommits() {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const projCommits = commits[proj.id] || [];
+                commitList.innerHTML = '';
+                projCommits.forEach((c, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'item';
+                    div.textContent = `${new Date(c.timestamp).toLocaleString()} - ${c.message}`;
+                    div.addEventListener('click', () => {
+                        if (confirm('Restore this version? Current unsaved changes will be lost.')) {
+                            proj.files = JSON.parse(JSON.stringify(c.files));
+                            proj.activeFile = c.activeFile;
+                            saveProjects();
+                            renderFileTreeForCurrent();
+                            loadActiveFile();
+                            if (previewActive) updatePreview();
+                            commitModal.classList.remove('show');
+                        }
+                    });
+                    commitList.appendChild(div);
+                });
+            }
+
+            commitBtn.addEventListener('click', () => {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                renderCommits();
+                commitModal.classList.add('show');
+            });
+
+            saveCommitBtn.addEventListener('click', () => {
+                const proj = getCurrentProject();
+                if (!proj) return;
+                const msg = commitMessage.value.trim();
+                if (!msg) return;
+                if (!commits[proj.id]) commits[proj.id] = [];
+                commits[proj.id].push({
+                    timestamp: Date.now(),
+                    message: msg,
+                    files: JSON.parse(JSON.stringify(proj.files)),
+                    activeFile: proj.activeFile
+                });
+                localStorage.setItem(COMMITS_KEY, JSON.stringify(commits));
+                commitMessage.value = '';
+                renderCommits();
+            });
+
+            closeCommitModal.addEventListener('click', () => commitModal.classList.remove('show'));
+
+            // Snippets
+            function renderSnippets() {
+                snippetList.innerHTML = '';
+                snippets.forEach((s, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'item';
+                    div.textContent = s.name;
+                    div.addEventListener('click', () => {
+                        const pos = cm.getCursor();
+                        cm.replaceRange(s.content, pos);
+                    });
+                    snippetList.appendChild(div);
+                });
+            }
+
+            snippetBtn.addEventListener('click', () => {
+                renderSnippets();
+                snippetModal.classList.add('show');
+            });
+
+            saveSnippetBtn.addEventListener('click', () => {
+                const name = snippetName.value.trim();
+                const selected = cm.getSelection();
+                if (!name || !selected) return;
+                snippets.push({ name, content: selected });
+                localStorage.setItem(SNIPPETS_KEY, JSON.stringify(snippets));
+                snippetName.value = '';
+                renderSnippets();
+            });
+
+            closeSnippetModal.addEventListener('click', () => snippetModal.classList.remove('show'));
+
+            // Helper escape
+            function escapeHtml(unsafe) {
+                if (!unsafe) return '';
+                return unsafe.replace(/[&<>"']/g, m => {
+                    if(m === '&') return '&amp;'; if(m === '<') return '&lt;'; if(m === '>') return '&gt;';
+                    if(m === '"') return '&quot;'; return '&#039;';
+                });
+            }
+
+            // Initial load
+            loadProjects();
+            applySettings();
+
+            // Check for peer ID in URL hash
+            if (window.location.hash.startsWith('#peer=')) {
+                const id = window.location.hash.substring(6);
+                initPeer();
+                setTimeout(() => {
+                    conn = peer.connect(id);
+                    conn.on('open', () => {});
+                    conn.on('data', (data) => {
+                        if (data.type === 'fileChange') {
+                            const proj = getCurrentProject();
+                            if (proj && data.file) {
+                                proj.files[data.file] = data.content;
+                                if (proj.activeFile === data.file) {
+                                    cm.setValue(data.content);
+                                }
+                                renderFileTreeForCurrent();
+                                if (previewActive) updatePreview();
+                            }
+                        }
+                    });
+                }, 1000);
+            }
+
+            window.addEventListener('beforeunload', () => {
+                const proj = getCurrentProject();
+                if (proj && proj.activeFile) {
+                    proj.files[proj.activeFile] = cm.getValue();
+                    saveProjects();
+                }
+            });
+
+            // Resize terminal on window resize
+            window.addEventListener('resize', () => {
+                if (terminal && terminalVisible) {
+                    terminalFit.fit();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
